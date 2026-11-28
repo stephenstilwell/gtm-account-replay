@@ -41,12 +41,6 @@ Each capture runs `gtm signals` once and can use [ZoomInfo data credits](https:/
 
 The app holds imports and plans in memory. Refreshing restores the fictional demo. Keep real data and briefs outside `docs/`. The repository ignores `signals*.json` files at the project root.
 
-## Publish on GitHub Pages
-
-For a dedicated repository, push these files and choose **Settings → Pages → Deploy from a branch**. Select the branch and **/docs**, then save. For an existing Pages site, copy the contents of `docs/` into an `account-replay/` folder within its publishing root.
-
-The app uses relative URLs and requires no build step, server runtime, or GitHub secrets. [GitHub Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-
 ## How recommendations work
 
 Disruption takes precedence over leadership, intent, and growth. A matching intent topic must score at least 70. Growth qualifies for 45 days and the other decision signals qualify for 30 days. Those windows use ZoomInfo's signal dates.
