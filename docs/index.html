@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Replay dated account signals to see when the recommended sales action changes.">
+  <meta name="color-scheme" content="light">
+  <title>Account Replay</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to workspace</a>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Accounts">
+      <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Account Replay</div>
+      <div class="account-heading"><h2>Accounts</h2><span id="account-count"></span></div>
+      <div id="accounts" class="account-list"></div>
+      <div class="sidebar-bottom">
+        <span class="sidebar-label">ZOOMINFO GTM CLI</span>
+        <button type="button" id="open-import" class="side-button"><span aria-hidden="true">＋</span> Import signals</button>
+        <button type="button" id="load-demo" class="side-button" hidden>Return to demo</button>
+      </div>
+    </aside>
+
+    <main id="workspace" tabindex="-1">
+      <header class="topbar">
+        <div>Workspace <span aria-hidden="true">/</span> <strong>Signal replay</strong></div>
+        <button type="button" id="download" class="button">Download brief</button>
+      </header>
+      <div class="content">
+        <section class="hero" aria-labelledby="account-name">
+          <div class="hero-copy">
+            <div id="source-label" class="source-label"></div>
+            <h1 id="account-name"></h1>
+            <p id="account-meta"></p>
+            <p class="intro">See when account signals change the next sales action.</p>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+            <i class="pin pin-one"></i><i class="pin pin-two"></i><i class="pin pin-three"></i>
+          </div>
+        </section>
+        <p id="notice" role="status" hidden></p>
+
+        <div class="work-grid">
+          <section class="card timeline" aria-labelledby="timeline-title">
+            <div class="card-header">
+              <div><h2 id="timeline-title">Signal timeline</h2><p>Choose a date to replay the evidence.</p></div>
+              <button class="button replay-button" type="button" id="play">Replay</button>
+            </div>
+            <div id="steps" class="steps" role="group" aria-label="Replay dates"></div>
+            <div class="timeline-controls">
+              <button type="button" class="button small" id="previous">Previous</button>
+              <label class="date-control" for="as-of">As of <input id="as-of" type="date" required></label>
+              <button type="button" class="button small" id="next">Next</button>
+            </div>
+          </section>
+
+          <section class="card decision" aria-labelledby="decision-title" id="decision-panel">
+            <div class="card-header"><h2 id="decision-title">Recommended action</h2><span id="decision-status" class="chip"></span></div>
+            <h3 id="action" aria-live="polite"></h3>
+            <p id="next-action"></p>
+            <dl class="decision-details">
+              <div><dt>Previous action</dt><dd id="prior-action"></dd></div>
+              <div><dt>Driving signal</dt><dd id="driver"></dd></div>
+            </dl>
+          </section>
+        </div>
+
+        <section class="card evidence" aria-labelledby="evidence-title">
+          <div class="card-header">
+            <div><h2 id="evidence-title">Evidence ledger <span id="evidence-count" class="count"></span></h2><p id="evidence-subtitle"></p></div>
+            <label class="topic" for="topic">Intent topic <input id="topic" maxlength="120" type="search" autocomplete="off"></label>
+          </div>
+          <div id="evidence"></div>
+          <details class="rules">
+            <summary>Decision rules</summary>
+            <p>The first applicable rule wins. Disruption pauses outreach. A leadership change calls for re-mapping the buying group. A matching intent topic with a score of at least 70 supports a targeted conversation. A growth event prompts trigger validation. Otherwise, research comes first.</p>
+            <p>Disruption, leadership and intent stay active for 30 days. Growth stays active for 45 days. Replay uses signal dates as a proxy for when evidence became available. Review recommendations in the context of your own account history.</p>
+          </details>
+        </section>
+      </div>
+    </main>
+  </div>
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <form method="dialog">
+      <div class="card-header"><h2 id="import-title">Import ZoomInfo signals</h2><button class="button small" value="close">Close</button></div>
+    </form>
+    <p>Run the GTM CLI with your company IDs, then select the JSON file. This command can use ZoomInfo data credits.</p>
+    <pre><code>gtm signals --company-ids 344589814 -f json &gt; signals.json</code></pre>
+    <p>The workspace reads the file in this tab. Refreshing restores the demo.</p>
+    <a class="docs-link" href="https://github.com/Zoominfo/gtm-ai-cli#gtm-signals--per-company-intent--news--scoops" target="_blank" rel="noopener noreferrer">GTM CLI setup and signals command</a>
+    <label class="file-label" for="signal-file">Signals JSON file</label>
+    <input type="file" id="signal-file" accept=".json,application/json">
+    <p id="import-error" role="alert" hidden></p>
+  </dialog>
+</body>
+</html>
