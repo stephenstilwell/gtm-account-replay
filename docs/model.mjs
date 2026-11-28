@@ -1,5 +1,6 @@
 const dayMs = 86_400_000;
 export const defaultTopic = 'Revenue Operations';
+export const captureSchema = 'account-replay.capture.v1';
 
 const actions = {
   research: ['Research first', 'Account owner', 'Confirm fit and find a current business trigger before planning outreach.'],
@@ -8,6 +9,7 @@ const actions = {
   remap: ['Re-map the buying group', 'Account owner', 'Confirm who owns the initiative after the leadership change, then update the outreach plan.'],
   pause: ['Pause scheduled outreach', 'Account owner', 'Review affected teams and revisit timing before resuming the sequence.'],
 };
+export const actionLabels = Object.fromEntries(Object.entries(actions).map(([code, [title]]) => [code, title]));
 
 export const signalKinds = {
   growth: 'Growth',
@@ -114,6 +116,47 @@ export function importSignals(payload) {
   return { accounts: [...accounts.values()], skipped };
 }
 
+export function importBatch(payloads, previousAccounts = []) {
+  const stamped = payloads.some((payload) => payload?.schema === captureSchema);
+  if (!stamped && payloads.length === 1) return { ...importSignals(payloads[0]), stamped: false };
+  if (!stamped || payloads.some((payload) => payload?.schema !== captureSchema)) {
+    throw new Error('Choose one raw CLI export or select timestamped captures together.');
+  }
+
+  const accounts = new Map(previousAccounts.map(({ captures, events, ...company }) => [
+    company.id, { ...company, captures: new Set(captures), events: new Map(events.map((event) => [event.id, event])) },
+  ]));
+  let skipped = 0;
+  const captures = payloads.map(({ capturedAt, signals }) => {
+    // The capture tool writes exact, sortable UTC timestamps.
+    if (!validDate(capturedAt) || new Date(capturedAt).toISOString() !== capturedAt) {
+      throw new Error('A capture is missing its UTC capture timestamp.');
+    }
+    const imported = importSignals(signals);
+    skipped += imported.skipped;
+    return { capturedAt, accounts: imported.accounts };
+  }).sort((a, b) => a.capturedAt.localeCompare(b.capturedAt));
+
+  for (const { capturedAt, accounts: capturedAccounts } of captures) {
+    for (const { events, ...company } of capturedAccounts) {
+      const account = accounts.get(company.id) ?? { ...company, captures: new Set(), events: new Map() };
+      account.captures.add(capturedAt);
+      for (const event of events) {
+        const earlier = account.events.get(event.id);
+        if (!earlier || capturedAt < earlier.observedAt) account.events.set(event.id, { ...event, observedAt: capturedAt });
+      }
+      accounts.set(account.id, account);
+    }
+  }
+  return {
+    accounts: [...accounts.values()].map(({ captures, events, ...company }) => ({
+      ...company, captures: [...captures].sort(), events: [...events.values()],
+    })),
+    skipped,
+    stamped: true,
+  };
+}
+
 export function checkpoints(events, through) {
   const dates = [...new Set(events.map((event) => event.date))].filter((date) => date <= through).sort();
   if (!dates.length) return [through];
@@ -121,11 +164,15 @@ export function checkpoints(events, through) {
   return [...new Set([before, ...dates, through])].sort();
 }
 
+function evidenceAt(events, asOf) {
+  return events.filter((event) => event.date <= asOf.slice(0, 10)
+    && (!event.observedAt || event.observedAt <= asOf));
+}
+
 export function evaluate(events, asOf, topic) {
-  const evidence = events
-    .filter((event) => event.date <= asOf)
-    .toSorted((a, b) => b.date.localeCompare(a.date));
-  const within = (event, days) => (Date.parse(asOf) - Date.parse(event.date)) / dayMs < days;
+  const evidence = evidenceAt(events, asOf)
+    .toSorted((a, b) => b.date.localeCompare(a.date) || (b.observedAt ?? '').localeCompare(a.observedAt ?? ''));
+  const within = (event, days) => (Date.parse(asOf.slice(0, 10)) - Date.parse(event.date)) / dayMs < days;
   const disruption = evidence.find((event) => event.kind === 'disruption' && within(event, 30));
   const leadership = evidence.find((event) => event.kind === 'leadership' && within(event, 30));
   const matchingIntent = evidence.find((event) => event.kind === 'intent' && key(topic)
@@ -137,7 +184,30 @@ export function evaluate(events, asOf, topic) {
   return { code, title, owner, next, driver, evidence };
 }
 
-export function makeBrief({ account, date, topic, decision, previous, source }) {
+export function reviewPlan(events, plan, asOf, topic, decision = evaluate(events, asOf, topic)) {
+  if (!plan) return { status: 'empty', label: 'Set a plan', text: 'Record the action you intended to take and the checkpoint when you planned it.' };
+  if (asOf < plan.checkpoint) {
+    return { status: 'before', label: 'Before plan', text: 'Advance the replay to review this plan.' };
+  }
+  const baseline = evaluate(events, plan.checkpoint, topic);
+  if (plan.action === decision.code) {
+    return baseline.code === plan.action
+      ? { status: 'aligned', label: 'Plan still aligns', text: 'The recommendation at this checkpoint matches the planned action.' }
+      : { status: 'aligned', label: 'Plan now aligns', text: `The recommendation now matches the plan. At the plan checkpoint it was “${baseline.title}.”` };
+  }
+  if (baseline.code !== plan.action) {
+    return { status: 'review', label: 'Already differed', text: `The plan already differed at its checkpoint. The recommendation then was “${baseline.title}.”` };
+  }
+  const withoutNewEvidence = evaluate(baseline.evidence, asOf, topic);
+  if (withoutNewEvidence.code !== decision.code && decision.driver
+      && (!decision.driver.observedAt || decision.driver.observedAt > plan.checkpoint)
+      && !baseline.evidence.some((event) => event.id === decision.driver.id)) {
+    return { status: 'review', label: 'New evidence changes action', text: `Review the plan. “${decision.driver.title}” supports the updated recommendation.` };
+  }
+  return { status: 'review', label: 'Recommendation changed', text: 'Review the plan. Signal timing changed which evidence qualifies at this checkpoint.' };
+}
+
+export function makeBrief({ account, date, topic, decision, previous, source, plan, review }) {
   const inline = (value) => value.replace(/\s+/g, ' ').replace(/[\\`*_{}\[\]<>]/g, '\\$&');
   return [
     `# ${inline(account.name)} | ${date}`,
@@ -150,12 +220,21 @@ export function makeBrief({ account, date, topic, decision, previous, source }) 
     `Owner: ${decision.owner}`,
     decision.next,
     ...(decision.driver ? [`Decision driver: ${inline(decision.driver.title)} (${decision.driver.date})`] : []),
+    ...(plan && review ? [
+      '', '## Planned action',
+      `${actionLabels[plan.action]} | Checkpoint: ${plan.checkpoint}`,
+      ...(plan.note ? [`Plan details: ${inline(plan.note)}`] : []),
+      `**${review.label}**. ${inline(review.text)}`,
+    ] : []),
     '',
     '## Available evidence',
-    ...decision.evidence.map((event) => `- ${event.date} | ${event.type} | ${inline(event.title)}. ${inline(event.summary)}${event.url ? ` <${event.url}>` : ''}`),
+    ...decision.evidence.map((event) => `- ${event.date} | ${event.type} | ${inline(event.title)}. ${inline(event.summary)}${event.observedAt ? ` First captured: ${event.observedAt}.` : ''}${event.url ? ` <${event.url}>` : ''}`),
     ...(decision.evidence.length ? [] : ['No dated signals at this checkpoint.']),
     '',
-    'Replay uses provider signal dates as a proxy for availability. Recommendations use the workspace rules and require human review.',
+    account.captures
+      ? 'Replay uses the first capture in the supplied files. Signal age uses the provider dates.'
+      : 'Replay uses provider signal dates as a proxy for availability.',
+    'Recommendations use the workspace rules and require human review.',
     '',
   ].join('\n');
 }

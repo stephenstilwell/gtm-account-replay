@@ -46,13 +46,14 @@
         <div class="work-grid">
           <section class="card timeline" aria-labelledby="timeline-title">
             <div class="card-header">
-              <div><h2 id="timeline-title">Signal timeline</h2><p>Choose a date to replay the evidence.</p></div>
+              <div><h2 id="timeline-title">Signal timeline</h2><p id="timeline-description">Choose a date to replay the evidence.</p></div>
               <button class="button replay-button" type="button" id="play">Replay</button>
             </div>
             <div id="steps" class="steps" role="group" aria-label="Replay dates"></div>
             <div class="timeline-controls">
               <button type="button" class="button small" id="previous">Previous</button>
-              <label class="date-control" for="as-of">As of <input id="as-of" type="date" required></label>
+              <label class="date-control" for="as-of" id="date-control">As of <input id="as-of" type="date" required></label>
+              <label class="date-control capture-control" for="capture-as-of" id="capture-control" hidden>As of <select id="capture-as-of"></select></label>
               <button type="button" class="button small" id="next">Next</button>
             </div>
           </section>
@@ -68,6 +69,30 @@
           </section>
         </div>
 
+        <section class="card plan" aria-labelledby="plan-title">
+          <div class="card-header">
+            <h2 id="plan-title">Planned action</h2>
+            <span id="plan-status" class="chip" hidden></span>
+          </div>
+          <div class="plan-readout" role="status">
+            <p id="plan-current" hidden></p>
+            <p id="plan-note-preview" hidden></p>
+            <p id="plan-review"></p>
+          </div>
+          <details class="plan-editor" id="plan-editor">
+            <summary id="plan-editor-label">Set plan</summary>
+            <form id="plan-form">
+              <label>Action <select id="plan-action" required></select></label>
+              <label>Plan checkpoint <select id="plan-checkpoint" required></select></label>
+              <label class="plan-note">Plan details <input id="plan-note" maxlength="240" placeholder="Who will you contact and why?"></label>
+              <div class="plan-buttons">
+                <button class="button replay-button" type="submit">Save plan</button>
+                <button class="button" type="button" id="clear-plan" hidden>Clear plan</button>
+              </div>
+            </form>
+          </details>
+        </section>
+
         <section class="card evidence" aria-labelledby="evidence-title">
           <div class="card-header">
             <div><h2 id="evidence-title">Evidence ledger <span id="evidence-count" class="count"></span></h2><p id="evidence-subtitle"></p></div>
@@ -77,7 +102,7 @@
           <details class="rules">
             <summary>Decision rules</summary>
             <p>The first applicable rule wins. Disruption pauses outreach. A leadership change calls for re-mapping the buying group. A matching intent topic with a score of at least 70 supports a targeted conversation. A growth event prompts trigger validation. Otherwise, research comes first.</p>
-            <p>Disruption, leadership and intent stay active for 30 days. Growth stays active for 45 days. Replay uses signal dates as a proxy for when evidence became available. Review recommendations in the context of your own account history.</p>
+            <p>Disruption, leadership and intent stay active for 30 days. Growth stays active for 45 days. Signal age uses the provider date. Timestamped captures also track when each signal first appeared in the loaded files. A raw export uses signal dates to approximate availability.</p>
           </details>
         </section>
       </div>
@@ -87,12 +112,12 @@
     <form method="dialog">
       <div class="card-header"><h2 id="import-title">Import ZoomInfo signals</h2><button class="button small" value="close">Close</button></div>
     </form>
-    <p>Run the GTM CLI with your company IDs, then select the JSON file. This command can use ZoomInfo data credits.</p>
-    <pre><code>gtm signals --company-ids 344589814 -f json &gt; signals.json</code></pre>
-    <p>The workspace reads the file in this tab. Refreshing restores the demo.</p>
-    <a class="docs-link" href="https://github.com/Zoominfo/gtm-ai-cli#gtm-signals--per-company-intent--news--scoops" target="_blank" rel="noopener noreferrer">GTM CLI setup and signals command</a>
-    <label class="file-label" for="signal-file">Signals JSON file</label>
-    <input type="file" id="signal-file" accept=".json,application/json">
+    <p>From the project checkout, capture a GTM CLI pull with a UTC timestamp. Each pull can use ZoomInfo data credits.</p>
+    <pre><code>node capture-signals.mjs signals-baseline.json 344589814</code></pre>
+    <p>Add timestamped captures to the replay in this tab. A raw CLI export starts a new replay. Refreshing restores the demo.</p>
+    <a class="docs-link" href="https://github.com/stephenstilwell/gtm-account-replay#capture-zoominfo-signals" target="_blank" rel="noopener noreferrer">Capture and import instructions</a>
+    <label class="file-label" for="signal-file">Signals JSON files</label>
+    <input type="file" id="signal-file" accept=".json,application/json" multiple>
     <p id="import-error" role="alert" hidden></p>
   </dialog>
 </body>

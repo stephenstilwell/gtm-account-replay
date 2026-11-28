@@ -3,6 +3,10 @@ const makeEvent = (id, date, kind, type, title, summary, topic = '', score = nul
 });
 
 export const demoDay = '2026-11-21';
+export const demoPlans = [
+  ['aster', { action: 'engage', checkpoint: '2026-11-03', note: 'Follow up with the RevOps lead about pipeline reporting.' }],
+  ['juniper', { action: 'engage', checkpoint: '2026-11-14', note: 'Ask the revenue team how they measure hospital expansion.' }],
+];
 export const demoAccounts = [
   {
     id: 'aster', name: 'Aster Cloud', domain: 'astercloud.example', context: 'Cloud infrastructure',

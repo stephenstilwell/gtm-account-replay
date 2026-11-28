@@ -16,7 +16,7 @@ body { margin: 0; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; opacity: .48; }
-button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible {
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible {
   outline: 3px solid #8f7cff;
   outline-offset: 3px;
 }
@@ -87,7 +87,9 @@ main { min-width: 0; }
 .step-label { overflow-wrap: anywhere; }
 .timeline-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 13px; gap: 8px; }
 .date-control { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: .875rem; }
-.date-control input, .topic input { border: 1px solid #ddd7ed; background: #fcfbff; border-radius: 7px; color: var(--ink); padding: 6px 8px; min-height: 35px; }
+.date-control input, .date-control select, .topic input, .plan-editor input, .plan-editor select { border: 1px solid #ddd7ed; background: #fcfbff; border-radius: 7px; color: var(--ink); padding: 6px 8px; min-height: 35px; }
+.capture-control { max-width: 100%; }
+.capture-control select { max-width: 100%; }
 .decision { border-color: #e6dff6; background: #fdfbff; }
 .decision[data-action=pause] { border-color: #ecdce5; background: #fffafd; }
 .decision h3 { margin-top: 12px; font-size: clamp(1.35rem, 2.25vw, 1.85rem); line-height: 1.14; letter-spacing: -.045em; }
@@ -98,6 +100,23 @@ main { min-width: 0; }
 .decision-details div { display: grid; grid-template-columns: 106px minmax(0, 1fr); gap: 8px; color: #4a3d60; font-size: .8125rem; }
 .decision-details dt { font-weight: 700; }
 .decision-details dd { overflow-wrap: anywhere; }
+.plan .card-header { align-items: center; flex-wrap: wrap; }
+.plan-readout { display: grid; gap: 4px; margin: 10px 0 12px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+#plan-current { color: var(--ink); font-weight: 650; }
+.plan-editor summary { cursor: pointer; width: fit-content; color: #4b3681; font-weight: 650; font-size: .875rem; }
+.plan-editor form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 13px; max-width: 670px; }
+.plan-editor label { display: grid; gap: 5px; color: var(--muted); font-size: .875rem; }
+.plan-editor input, .plan-editor select { width: 100%; }
+.date-control select, .plan-editor select {
+  appearance: none;
+  padding-right: 25px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 13px) center, calc(100% - 8px) center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.plan-note, .plan-buttons { grid-column: 1 / -1; }
+.plan-buttons { display: flex; gap: 8px; }
 .evidence .card-header { align-items: center; margin-bottom: 14px; }
 .count { margin-left: 5px; background: #f0ebfc; color: #503991; border-radius: 999px; padding: 3px 8px; font-size: .8125rem; vertical-align: 1px; }
 .topic { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .875rem; }
@@ -107,6 +126,7 @@ main { min-width: 0; }
 .event-body { overflow-wrap: anywhere; }
 .event-body h3 { font-size: .97rem; font-weight: 730; }
 .event-body p { color: var(--muted); font-size: .9rem; line-height: 1.45; margin-top: 3px; }
+.event-body .observed-at { color: #4b3681; font-size: .8125rem; }
 .tags { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .tag { border-radius: 5px; padding: 3px 7px; font-weight: 700; font-size: .75rem; color: #4e4663; background: #f0edf6; }
 .tag.growth { color: #27644f; background: #e1f5ed; }
@@ -166,11 +186,13 @@ dialog pre { padding: 12px; overflow-x: auto; border-radius: 8px; background: #f
   .card { padding: 15px; }
   .evidence .card-header { flex-wrap: wrap; }
   .topic { flex-wrap: wrap; }
+  .plan-editor form { grid-template-columns: minmax(0, 1fr); }
   .steps { margin-top: 14px; }
   .step { flex-basis: 58px; padding-inline: 0; }
   .step-label { font-size: .75rem; overflow-wrap: normal; }
   .timeline-controls .button { padding-inline: 8px; }
   .date-control input { padding-inline: 4px; }
+  .capture-control { display: none; }
   .evidence-row { grid-template-columns: 51px minmax(0, 1fr); gap: 7px; }
   .tags { grid-column: 2; flex-flow: row wrap; align-items: center; }
 }
